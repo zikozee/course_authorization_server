@@ -45,3 +45,7 @@ openid%20profile
 - OAuth2ClientCredentialsAuthenticationConverter
 - OAuth2ClientCredentialsAuthenticationToken
 - OAuth2ClientCredentialsAuthenticationProvider
+
+
+## KEYPAIR GENERATION
+- keytool -genkeypair -validity 3650 -keysize 2048 -alias authcourse -keyalg RSA -keypass 2026Auth -keystore authcourse.jks -storepass 2026Auth

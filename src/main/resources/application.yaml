@@ -34,3 +34,11 @@ spring:
 logging:
   level:
     org.springframework.security: debug
+
+
+private-key:
+  name: authcourse.jks
+  password: ${KEY_PASSWORD:2026Auth}
+  alias: ${KEY_ALIAS:authcourse}
+  # this ensures multiple instances of auth server can decode same access token
+  id: ${KEY_ID:5cb2622b-d48c-4b8c-9fc0-0f1a8d5cbbda}
