@@ -20,7 +20,6 @@ public class AppConfig {
 
 
     @Bean
-    @Primary
     ObjectMapper customObjectMapper(){
         return JsonMapper.builder()
                 .findAndAddModules()
