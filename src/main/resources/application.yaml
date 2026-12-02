@@ -42,3 +42,25 @@ private-key:
   alias: ${KEY_ALIAS:authcourse}
   # this ensures multiple instances of auth server can decode same access token
   id: ${KEY_ID:5cb2622b-d48c-4b8c-9fc0-0f1a8d5cbbda}
+
+
+redis:
+  host: ${REDIS_HOST:localhost}
+  port: ${REDIS_PORT:6379}
+  database-index: ${REDIS_INDEX:0}
+  connection-timeout: 5000
+  read-timeout: 5000
+  use-ssl: ${REDIS_USE_SSL:false}
+  username: ${REDIS_USERNAME:}
+  password: ${REDIS_PASSWORD:}
+  max:
+    total: 10
+    idle: 2
+
+
+
+
+
+
+
+
