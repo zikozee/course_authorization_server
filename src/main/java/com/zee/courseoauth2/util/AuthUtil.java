@@ -1,6 +1,10 @@
 package com.zee.courseoauth2.util;
 
 
+import com.zee.courseoauth2.datatype.ErrorCodeConstants;
+import com.zee.courseoauth2.dto.ApiResponse;
+import com.zee.courseoauth2.dto.ErrorMessage;
+import com.zee.courseoauth2.exception.ErrorInfo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
@@ -49,5 +53,27 @@ public final class AuthUtil {
         }
         return new ClientAuthenticationMethod(clientAuthenticationMethod);
 
+    }
+
+
+    public static ApiResponse<?> parseInfoToResponseDto(MessageSourceHandler messageSourceHandler,
+                                                        ErrorInfo errorInfo){
+        ErrorMessage errorMessage;
+        String description = errorInfo.getDescription();
+        try {
+            errorMessage = messageSourceHandler.getErrorCodeMessage(errorInfo.getErrorCode(), errorInfo.getPlaceholderValues());
+        }catch (Exception ex){
+            log.debug("Failed to parse exception: {}, {}", errorInfo, ex.getMessage(), ex);
+            description += ", extra exception is: " + ex.getMessage();
+            errorMessage = messageSourceHandler.getErrorCodeMessage(ErrorCodeConstants.SOMETHING_WENT_WRONG);
+        }
+
+        return ApiResponse.<String>builder()
+                .successful(false)
+                .messageType(errorInfo.getMessageType())
+                .detailedErrorDescription(description)
+                .errorCode(errorMessage.getErrorCode())
+                .errorMessage(errorMessage.getMessage())
+                .build();
     }
 }
