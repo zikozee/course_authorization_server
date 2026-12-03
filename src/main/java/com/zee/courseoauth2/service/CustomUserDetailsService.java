@@ -1,10 +1,14 @@
 package com.zee.courseoauth2.service;
 
 
+import com.zee.courseoauth2.datatype.ErrorCodeConstants;
 import com.zee.courseoauth2.dto.CustomUser;
+import com.zee.courseoauth2.exception.CustomOAuth2AuthenticationException;
+import com.zee.courseoauth2.oauth2errorhandler.CustomOAuth2Error;
 import com.zee.courseoauth2.usermanagement.entity.SystemUser;
 import com.zee.courseoauth2.usermanagement.repository.SystemRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
@@ -50,7 +54,10 @@ public class CustomUserDetailsService implements UserDetailsService {
         SystemUser systemUser = users.stream()
                 .filter(user -> user.getUsername().equals(username))
                 .findFirst()
-                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+                .orElseThrow(() ->
+                        new CustomOAuth2AuthenticationException(
+                                new CustomOAuth2Error(ErrorCodeConstants.INCORRECT_USERNAME_PASSWORD, "username or password is incorrect", null,  HttpStatus.BAD_REQUEST))
+                );
 
 
         if(systemUser.isLocked()){
