@@ -5,7 +5,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.MappedSuperclass;
 import lombok.*;
-import lombok.experimental.SuperBuilder;
+import lombok.SuperBuilder;
 import org.springframework.data.annotation.CreatedBy;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedBy;
@@ -54,6 +54,7 @@ public class BaseEntity implements Serializable {
     @Column(name = "deleted_date")
     protected Instant deletedDate;
 
+    @Builder.Default
     @Column(name = "deleted")
     protected boolean deleted = false;
 }
