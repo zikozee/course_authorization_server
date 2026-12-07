@@ -1,0 +1,18 @@
+package com.zee.courseoauth2.util;
+
+
+/**
+ * @dev : Ezekiel Eromosei
+ * @date : 07 Dec, 2026
+ */
+
+public final class AuthConstants {
+
+
+    private AuthConstants(){}
+
+    public static final String ERROR_URI = "https://datatracker.ietf.org/doc/html/rfc6749#section-5.2";
+
+    public static final String LOGIN_SESSION_CACHE_KEY = "LOGIN_SESSION_CACHE_KEY_";
+    public static final String SESSION_ID = "sessionId";
+}

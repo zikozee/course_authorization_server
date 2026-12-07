@@ -6,7 +6,12 @@ import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
+import com.zee.courseoauth2.config.customgrant.CustomGrantAuthenticationConverter;
+import com.zee.courseoauth2.config.customgrant.CustomGrantAuthenticationProvider;
 import com.zee.courseoauth2.oauth2errorhandler.CustomOAuth2ErrorAuthenticationFailureHandler;
+import com.zee.courseoauth2.repository.impl.JpaAuthorizationService;
+import com.zee.courseoauth2.service.CustomUserDetailsService;
+import com.zee.courseoauth2.util.CacheUtil;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,8 +26,11 @@ import org.springframework.security.config.annotation.web.configurers.oauth2.ser
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.encrypt.KeyStoreKeyFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.OAuth2Token;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
+import org.springframework.security.oauth2.server.authorization.token.*;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
@@ -57,7 +65,12 @@ public class SecurityConfig {
     @Bean
     @Order(1)
     SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http,
-                                                               CustomOAuth2ErrorAuthenticationFailureHandler authFailureHandler) throws Exception {
+                                                               CustomOAuth2ErrorAuthenticationFailureHandler authFailureHandler,
+                                                               CustomUserDetailsService userDetailsService,
+                                                               PasswordEncoder passwordEncoder,
+                                                               OAuth2TokenGenerator<OAuth2Token> tokenGenerator,
+                                                               CacheUtil cacheUtil,
+                                                               JpaAuthorizationService authorizationService) throws Exception {
 
         OAuth2AuthorizationServerConfigurer authorizationServerConfigurer =
                 new OAuth2AuthorizationServerConfigurer();
@@ -68,7 +81,15 @@ public class SecurityConfig {
                         authorizationServer
                                 .oidc(Customizer.withDefaults()) // Enable OpenID Connect 1.0
                                 .tokenEndpoint(tokenEndpoint ->
-                                        tokenEndpoint.errorResponseHandler(authFailureHandler)
+                                        tokenEndpoint
+                                                .accessTokenRequestConverters(converters ->
+                                                        converters.add(new CustomGrantAuthenticationConverter()))
+                                                .authenticationProviders(providers ->
+                                                        providers.add(new CustomGrantAuthenticationProvider(
+                                                                userDetailsService, passwordEncoder,
+                                                                tokenGenerator, cacheUtil,authorizationService
+                                                        )))
+                                                .errorResponseHandler(authFailureHandler)
                                 )
                 )
                 .authorizeHttpRequests(authorize ->
@@ -137,5 +158,16 @@ public class SecurityConfig {
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+
+    @Bean
+    OAuth2TokenGenerator<OAuth2Token> tokenGenerator(JWKSource<SecurityContext> jWKSource) {
+        JwtGenerator jwtGenerator = new JwtGenerator(new NimbusJwtEncoder(jWKSource));
+
+        OAuth2AccessTokenGenerator accessTokenGenerator = new OAuth2AccessTokenGenerator();
+        OAuth2RefreshTokenGenerator refreshTokenGenerator = new OAuth2RefreshTokenGenerator();
+
+        return new DelegatingOAuth2TokenGenerator(jwtGenerator, accessTokenGenerator, refreshTokenGenerator);
     }
 }
