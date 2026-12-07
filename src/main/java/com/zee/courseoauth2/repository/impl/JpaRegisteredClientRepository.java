@@ -4,12 +4,10 @@ package com.zee.courseoauth2.repository.impl;
 import com.zee.courseoauth2.entity.Client;
 import com.zee.courseoauth2.repository.ClientRepository;
 import com.zee.courseoauth2.util.AuthUtil;
+import com.zee.courseoauth2.util.CacheUtil;
+import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.core.AuthorizationGrantType;
-import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
-import org.springframework.security.oauth2.core.oidc.OidcScopes;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.security.oauth2.server.authorization.settings.ClientSettings;
@@ -21,6 +19,7 @@ import org.springframework.util.StringUtils;
 
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 
 /**
  * @dev : Ezekiel Eromosei
@@ -28,110 +27,66 @@ import java.util.*;
  */
 
 @Repository
-//@RequiredArgsConstructor
+@RequiredArgsConstructor
 public class JpaRegisteredClientRepository implements RegisteredClientRepository {
 
+    public static final String CACHE_CLIENT_CLIENT_ID_KEY = "CACHE_CLIENT_CLIENT_ID_KEY_";
+    public static final String CACHE_CLIENT_ID_KEY = "CACHE_CLIENT_ID_KEY_";
+
     private final ClientRepository clientRepository;
-    private final PasswordEncoder passwordEncoder;
+    private final CacheUtil cacheUtil;
 
-    private List<Client> clients;
-
-    public JpaRegisteredClientRepository(ClientRepository clientRepository, PasswordEncoder passwordEncoder) {
-        this.clientRepository = clientRepository;
-        this.passwordEncoder = passwordEncoder;
-
-        Client client1 = new Client();
-        client1.setId(1L);
-        client1.setClientId("oidc-client");
-        client1.setClientSecret(passwordEncoder.encode("secret"));
-        client1.setClientName("client1");
-        client1.setClientAuthenticationMethods(ClientAuthenticationMethod.CLIENT_SECRET_BASIC.getValue());
-        client1.setAuthorizationGrantTypes(AuthorizationGrantType.AUTHORIZATION_CODE.getValue() + "," + AuthorizationGrantType.REFRESH_TOKEN.getValue());
-        client1.setRedirectUris("https://spring.io");
-        client1.setPostLogoutRedirectUris("http://127.0.0.1:8080/");
-        client1.setScopes(OidcScopes.OPENID + "," +  OidcScopes.PROFILE);
-        client1.setAccessTokenTimeToLiveInMinutes(20);
-        client1.setRefreshTokenTimeToLiveInMinutes(10);
-        client1.setRequiresProofKey(false);
-
-        Client client2 = new Client();
-        client2.setId(2L);
-        client2.setClientId("oidc-client2");
-        client2.setClientSecret(passwordEncoder.encode("secret2"));
-        client2.setClientName("client2");
-        client2.setClientAuthenticationMethods(ClientAuthenticationMethod.CLIENT_SECRET_BASIC.getValue());
-        client2.setAuthorizationGrantTypes(AuthorizationGrantType.AUTHORIZATION_CODE.getValue() + "," + AuthorizationGrantType.REFRESH_TOKEN.getValue());
-        client2.setRedirectUris("https://spring.io");
-        client2.setPostLogoutRedirectUris("http://127.0.0.1:8080/");
-        client2.setScopes(OidcScopes.OPENID + "," +  OidcScopes.PROFILE);
-        client2.setAccessTokenTimeToLiveInMinutes(20);
-        client2.setRefreshTokenTimeToLiveInMinutes(10);
-        client2.setRequiresProofKey(true);
-
-        Client client3 = new Client();
-        client3.setId(3L);
-        client3.setClientId("oidc-client3");
-        client3.setClientSecret(passwordEncoder.encode("secret3"));
-        client3.setClientName("client3");
-        client3.setClientAuthenticationMethods(ClientAuthenticationMethod.CLIENT_SECRET_BASIC.getValue());
-        client3.setAuthorizationGrantTypes(AuthorizationGrantType.CLIENT_CREDENTIALS.getValue());
-        client3.setRedirectUris("https://spring.io");
-        client3.setPostLogoutRedirectUris("http://127.0.0.1:8080/");
-        client3.setScopes(OidcScopes.OPENID + "," +  OidcScopes.PROFILE);
-        client3.setAccessTokenTimeToLiveInMinutes(20);
-        client3.setRefreshTokenTimeToLiveInMinutes(10);
-        client3.setRequiresProofKey(false);
-
-
-        clients = new ArrayList<>() ;
-        clients.add(client1);
-        clients.add(client2);
-        clients.add(client3);
-    }
 
     @Override
     public void save(@NonNull RegisteredClient registeredClient) {
         Assert.notNull(registeredClient, "registeredClient cannot be null");
-//        this.clientRepository.save(buildFromRegisteredClient(registeredClient));
-
-        clients.add(buildFromRegisteredClient(registeredClient));
+        this.clientRepository.save(buildFromRegisteredClient(registeredClient));
     }
 
     @Override
     public @Nullable RegisteredClient findById(@NonNull String id) {
         Assert.hasText(id, "id cannot be empty");
-//        return this.clientRepository.findById(Long.valueOf(id)).map(this::buildFromClient).orElse(null);
+        Client cachedClient = cacheUtil.getData(CACHE_CLIENT_ID_KEY + id, Client.class);
+        if(cachedClient != null){
+            return this.buildFromClient(cachedClient);
+        }
 
+        Optional<Client> optionalClient = this.clientRepository.findById(Long.valueOf(id));
+        if(optionalClient.isPresent()){
+            Client savedClient = optionalClient.get();
 
-        return clients.stream()
-                .filter(client -> Objects.equals(client.getId(), Long.valueOf(id)))
-                .map(this::buildFromClient)
-                .findFirst().orElse(null);
+            cacheUtil.cacheGenericData(CACHE_CLIENT_ID_KEY + id,
+                    savedClient, false, 24, TimeUnit.HOURS);
+            return this.buildFromClient(savedClient);
+        }
+
+        return null;
+
     }
 
     @Override
     public @Nullable RegisteredClient findByClientId(@NonNull String clientId) {
         Assert.hasText(clientId, "clientId cannot be empty");
-//        return this.clientRepository.findByClientId(clientId).map(this::buildFromClient).orElse(null);
 
-        return clients.stream()
-                .filter(client -> Objects.equals(client.getClientId(), clientId))
-                .map(this::buildFromClient)
-                .findFirst().orElse(null);
+        Client cachedClient = cacheUtil.getData(CACHE_CLIENT_CLIENT_ID_KEY + clientId, Client.class);
+        if(cachedClient != null){
+            return this.buildFromClient(cachedClient);
+        }
+
+        Optional<Client> optionalClient = this.clientRepository.findByClientId(clientId);
+        if(optionalClient.isPresent()){
+            Client savedClient = optionalClient.get();
+
+            cacheUtil.cacheGenericData(CACHE_CLIENT_CLIENT_ID_KEY + clientId,
+                    savedClient, false, 24, TimeUnit.HOURS);
+            return this.buildFromClient(savedClient);
+        }
+
+        return null;
     }
 
 
     private Client buildFromRegisteredClient(RegisteredClient registeredClient){
-        Optional<Client> optionalClient = clients.stream()
-                .filter(client -> Objects.equals(client.getId(), Long.valueOf(registeredClient.getId())))
-                .findFirst();
-
-        if(optionalClient.isPresent()){
-            return optionalClient.get();
-        }
-
-
-        // remove the above
 
         List<String> clientAuthenticationMethods = new ArrayList<>(registeredClient.getClientAuthenticationMethods().size());
 
