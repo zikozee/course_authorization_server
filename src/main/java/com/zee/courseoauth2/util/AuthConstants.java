@@ -15,4 +15,6 @@ public final class AuthConstants {
 
     public static final String LOGIN_SESSION_CACHE_KEY = "LOGIN_SESSION_CACHE_KEY_";
     public static final String SESSION_ID = "sessionId";
+
+    public static final String INVALID_DPOP_PROOF = "invalid_dpop_proof";
 }
