@@ -17,4 +17,10 @@ public final class AuthConstants {
     public static final String SESSION_ID = "sessionId";
 
     public static final String INVALID_DPOP_PROOF = "invalid_dpop_proof";
+
+    public static final String ACCESS_TOKEN = "accessToken";
+    public static final String REFRESH_TOKEN = "refreshToken";
+    public static final String EXPIRES_IN = "expiresIn";
+    public static final String TOKEN_TYPE = "tokenType";
+
 }
