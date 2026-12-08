@@ -8,6 +8,7 @@ import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.zee.courseoauth2.config.customgrant.CustomGrantAuthenticationConverter;
 import com.zee.courseoauth2.config.customgrant.CustomGrantAuthenticationProvider;
+import com.zee.courseoauth2.config.customgrant.refreshtoken.CustomRefreshTokenAuthenticationProvider;
 import com.zee.courseoauth2.oauth2errorhandler.CustomOAuth2ErrorAuthenticationFailureHandler;
 import com.zee.courseoauth2.repository.impl.JpaAuthorizationService;
 import com.zee.courseoauth2.service.CustomUserDetailsService;
@@ -29,6 +30,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.core.OAuth2Token;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.server.authorization.authentication.OAuth2RefreshTokenAuthenticationProvider;
 import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
 import org.springframework.security.oauth2.server.authorization.token.*;
 import org.springframework.security.web.SecurityFilterChain;
@@ -84,11 +86,16 @@ public class SecurityConfig {
                                         tokenEndpoint
                                                 .accessTokenRequestConverters(converters ->
                                                         converters.add(new CustomGrantAuthenticationConverter()))
-                                                .authenticationProviders(providers ->
-                                                        providers.add(new CustomGrantAuthenticationProvider(
-                                                                userDetailsService, passwordEncoder,
-                                                                tokenGenerator, cacheUtil,authorizationService
-                                                        )))
+                                                .authenticationProviders(providers -> {
+                                                    providers.removeIf(OAuth2RefreshTokenAuthenticationProvider.class::isInstance);
+                                                    providers.add(new CustomGrantAuthenticationProvider(
+                                                            userDetailsService, passwordEncoder,
+                                                            tokenGenerator, cacheUtil,authorizationService
+                                                    ));
+                                                    providers.add(new CustomRefreshTokenAuthenticationProvider(
+                                                       authorizationService, cacheUtil, tokenGenerator
+                                                    ));
+                                                })
                                                 .errorResponseHandler(authFailureHandler)
                                 )
                 )
