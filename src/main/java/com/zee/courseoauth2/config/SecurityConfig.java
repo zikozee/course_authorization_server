@@ -9,6 +9,7 @@ import com.nimbusds.jose.proc.SecurityContext;
 import com.zee.courseoauth2.config.customgrant.CustomGrantAuthenticationConverter;
 import com.zee.courseoauth2.config.customgrant.CustomGrantAuthenticationProvider;
 import com.zee.courseoauth2.config.customgrant.refreshtoken.CustomRefreshTokenAuthenticationProvider;
+import com.zee.courseoauth2.config.customgrant.responsehandler.CustomOAuth2AccessTokenResponseHandler;
 import com.zee.courseoauth2.oauth2errorhandler.CustomOAuth2ErrorAuthenticationFailureHandler;
 import com.zee.courseoauth2.repository.impl.JpaAuthorizationService;
 import com.zee.courseoauth2.service.CustomUserDetailsService;
@@ -96,6 +97,7 @@ public class SecurityConfig {
                                                        authorizationService, cacheUtil, tokenGenerator
                                                     ));
                                                 })
+                                                .accessTokenResponseHandler(new CustomOAuth2AccessTokenResponseHandler())
                                                 .errorResponseHandler(authFailureHandler)
                                 )
                 )
