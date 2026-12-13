@@ -10,6 +10,8 @@ import com.zee.courseoauth2.config.customgrant.CustomGrantAuthenticationConverte
 import com.zee.courseoauth2.config.customgrant.CustomGrantAuthenticationProvider;
 import com.zee.courseoauth2.config.customgrant.refreshtoken.CustomRefreshTokenAuthenticationProvider;
 import com.zee.courseoauth2.config.customgrant.responsehandler.CustomOAuth2AccessTokenResponseHandler;
+import com.zee.courseoauth2.config.logout.CustomOAuth2TokenRevocationAuthenticationConverter;
+import com.zee.courseoauth2.config.logout.CustomOAuth2TokenRevocationAuthenticationProvider;
 import com.zee.courseoauth2.oauth2errorhandler.CustomOAuth2ErrorAuthenticationFailureHandler;
 import com.zee.courseoauth2.repository.impl.JpaAuthorizationService;
 import com.zee.courseoauth2.service.CustomUserDetailsService;
@@ -113,6 +115,14 @@ public class SecurityConfig {
                                                 .accessTokenResponseHandler(new CustomOAuth2AccessTokenResponseHandler())
                                                 .errorResponseHandler(authFailureHandler)
                                 )
+                                .tokenRevocationEndpoint(revoke ->
+                                        revoke
+                                                .revocationRequestConverter(new CustomOAuth2TokenRevocationAuthenticationConverter())
+                                                .authenticationProvider(new CustomOAuth2TokenRevocationAuthenticationProvider(
+                                                        authorizationService, cacheUtil
+                                                ))
+                                                .errorResponseHandler(authFailureHandler)
+                                        )
                 )
                 .authorizeHttpRequests(authorize ->
                         authorize
@@ -186,8 +196,14 @@ public class SecurityConfig {
     }
 
     @Bean
-    AuthorizationServerSettings authorizationServerSettings() {
-        return AuthorizationServerSettings.builder().build();
+    AuthorizationServerSettings authorizationServerSettings(@Value("${custom.logout-endpoint}")String customLogoutEndpoint) {
+        AuthorizationServerSettings.Builder builder = AuthorizationServerSettings.builder();
+
+        if(StringUtils.hasText(customLogoutEndpoint)){
+            builder.tokenRevocationEndpoint(customLogoutEndpoint);
+        }
+
+        return builder.build();
     }
 
     @Bean
