@@ -13,6 +13,7 @@ import com.zee.courseoauth2.config.customgrant.responsehandler.CustomOAuth2Acces
 import com.zee.courseoauth2.oauth2errorhandler.CustomOAuth2ErrorAuthenticationFailureHandler;
 import com.zee.courseoauth2.repository.impl.JpaAuthorizationService;
 import com.zee.courseoauth2.service.CustomUserDetailsService;
+import com.zee.courseoauth2.usermanagement.service.UserService;
 import com.zee.courseoauth2.util.CacheUtil;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -74,7 +75,8 @@ public class SecurityConfig {
                                                                PasswordEncoder passwordEncoder,
                                                                OAuth2TokenGenerator<OAuth2Token> tokenGenerator,
                                                                CacheUtil cacheUtil,
-                                                               JpaAuthorizationService authorizationService) throws Exception {
+                                                               JpaAuthorizationService authorizationService,
+                                                               UserService userService) throws Exception {
 
         OAuth2AuthorizationServerConfigurer authorizationServerConfigurer =
                 new OAuth2AuthorizationServerConfigurer();
@@ -93,7 +95,8 @@ public class SecurityConfig {
                                                     providers.removeIf(OAuth2RefreshTokenAuthenticationProvider.class::isInstance);
                                                     providers.add(new CustomGrantAuthenticationProvider(
                                                             userDetailsService, passwordEncoder,
-                                                            tokenGenerator, cacheUtil,authorizationService
+                                                            tokenGenerator, cacheUtil,authorizationService,
+                                                            userService
                                                     ));
                                                     providers.add(new CustomRefreshTokenAuthenticationProvider(
                                                        authorizationService, cacheUtil, tokenGenerator
