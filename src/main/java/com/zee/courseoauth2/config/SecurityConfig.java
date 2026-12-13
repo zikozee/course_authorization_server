@@ -43,10 +43,12 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
+import org.springframework.util.StringUtils;
 
 import java.security.KeyPair;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -130,7 +132,7 @@ public class SecurityConfig {
 
     @Bean
     @Order(2)
-    SecurityFilterChain defaultServerSecurityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain defaultServerSecurityFilterChain(HttpSecurity http, @Value("${public.path}")String publicPaths) throws Exception {
         http
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session ->
@@ -140,9 +142,14 @@ public class SecurityConfig {
                                 .maximumSessions(1)
                                 .maxSessionsPreventsLogin(false)
                         )
-                .authorizeHttpRequests(authorize -> authorize
-                        .anyRequest().authenticated()
-                )
+                .authorizeHttpRequests(authorize -> {
+                    if(StringUtils.hasText(publicPaths)){
+                        Arrays.stream(publicPaths.split(","))
+                                .forEach(path -> authorize.requestMatchers(path.trim()).permitAll());
+                    }
+                    authorize
+                            .anyRequest().authenticated();
+                })
                 .formLogin(Customizer.withDefaults());
 
         return http.build();
