@@ -60,7 +60,8 @@ redis:
 
 load-permissions: true
 
-
+public:
+  path: /actuator/health/readiness,/actuator/health/liveness
 
 
 
