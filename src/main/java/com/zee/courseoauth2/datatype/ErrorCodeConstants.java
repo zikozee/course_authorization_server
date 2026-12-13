@@ -18,6 +18,7 @@ public class ErrorCodeConstants {
     public static final String USER_INACTIVE = "AUTH-006";
     public static final String USER_LOCKED = "AUTH-007";
     public static final String INVALID_USER_SESSION = "AUTH-008";
+    public static final String INVALID_USER_INPUT = "AUTH-009";
 
 
 
