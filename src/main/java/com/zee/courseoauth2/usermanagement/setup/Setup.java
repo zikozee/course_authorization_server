@@ -1,9 +1,12 @@
 package com.zee.courseoauth2.usermanagement.setup;
 
 
+import com.zee.courseoauth2.datatype.ErrorCodeConstants;
+import com.zee.courseoauth2.datatype.MessageType;
 import com.zee.courseoauth2.usermanagement.entity.Permission;
 import com.zee.courseoauth2.usermanagement.entity.Role;
 import com.zee.courseoauth2.usermanagement.entity.RolePermission;
+import com.zee.courseoauth2.usermanagement.exception.UserServiceException;
 import com.zee.courseoauth2.usermanagement.permission.PermissionAccessLevel;
 import com.zee.courseoauth2.usermanagement.permission.PermissionProvider;
 import com.zee.courseoauth2.usermanagement.repository.RolePermissionRepository;
@@ -13,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -85,7 +89,7 @@ public class Setup implements CommandLineRunner {
 
                             }catch (Exception ex){
                                 log.error("Error loading permission {}", ex.getMessage());
-                                //todo throw user service exception
+                                throw new UserServiceException(MessageType.ERROR, ErrorCodeConstants.SERVER_ERROR, HttpStatus.INTERNAL_SERVER_ERROR);
                             }
                         })
                 );
