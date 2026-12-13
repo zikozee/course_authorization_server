@@ -58,7 +58,7 @@ redis:
     idle: 2
 
 
-
+load-permissions: true
 
 
 

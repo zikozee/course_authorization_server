@@ -1,24 +1,17 @@
 package com.zee.courseoauth2.service;
 
 
-import com.zee.courseoauth2.datatype.ErrorCodeConstants;
 import com.zee.courseoauth2.dto.CustomUser;
-import com.zee.courseoauth2.exception.CustomOAuth2AuthenticationException;
-import com.zee.courseoauth2.oauth2errorhandler.CustomOAuth2Error;
 import com.zee.courseoauth2.usermanagement.entity.SystemUser;
-import com.zee.courseoauth2.usermanagement.repository.SystemRepository;
+import com.zee.courseoauth2.usermanagement.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
+import java.util.Collections;
 
 /**
  * @dev : Ezekiel Eromosei
@@ -28,17 +21,12 @@ import java.util.stream.Stream;
 @Service
 @RequiredArgsConstructor
 public class CustomUserDetailsService implements UserDetailsService {
-    private final PasswordEncoder passwordEncoder;
-    private final SystemRepository systemRepository;
+    private final UserService userService;
 
     @Override
     public @NonNull UserDetails loadUserByUsername(@NonNull String username) throws UsernameNotFoundException {
 
-        SystemUser systemUser = systemRepository.findByUsername(username)
-                .orElseThrow(() ->
-                        new CustomOAuth2AuthenticationException(
-                                new CustomOAuth2Error(ErrorCodeConstants.INCORRECT_USERNAME_PASSWORD, "username or password is incorrect", null, HttpStatus.BAD_REQUEST))
-                );
+        SystemUser systemUser = userService.findByUsername(username);
 
 
         return new CustomUser(
@@ -50,9 +38,7 @@ public class CustomUserDetailsService implements UserDetailsService {
                 systemUser.getHashPassword(),
                 systemUser.isEnabled(),
                 systemUser.isLocked(),
-                Stream.of("coder")
-                        .map(SimpleGrantedAuthority::new)
-                        .collect(Collectors.toSet())
+                Collections.emptyList()
         );
 
     }
