@@ -1,14 +1,19 @@
 package com.zee.courseoauth2.util;
 
 
+import com.nimbusds.jwt.JWT;
+import com.nimbusds.jwt.JWTParser;
 import com.zee.courseoauth2.datatype.ErrorCodeConstants;
 import com.zee.courseoauth2.dto.ApiResponse;
 import com.zee.courseoauth2.dto.ErrorMessage;
 import com.zee.courseoauth2.exception.ErrorInfo;
 import lombok.extern.slf4j.Slf4j;
+import org.json.JSONObject;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.util.StringUtils;
 
 import java.util.UUID;
 
@@ -75,5 +80,31 @@ public final class AuthUtil {
                 .errorCode(errorMessage.getErrorCode())
                 .errorMessage(errorMessage.getMessage())
                 .build();
+    }
+
+    public static String getUsernameFromJwtAuthenticationToken(JwtAuthenticationToken jwtAuthenticationToken) {
+        final String token = jwtAuthenticationToken.getToken().getTokenValue();
+
+        return getValueFromAccessToken(token, AuthConstants.USERNAME);
+    }
+
+    public static String getValueFromAccessToken(String token, String key){
+        JSONObject jsonObject = jwtJsonObject(token);
+        if(jsonObject != null){
+            return jsonObject.getString(key);
+        }
+        return null;
+    }
+
+    public static JSONObject jwtJsonObject(String token){
+        try{
+            if(StringUtils.hasText(token)){
+                JWT jwt = JWTParser.parse(token);
+                return new JSONObject(jwt.getJWTClaimsSet().getClaims());
+            }
+            return null;
+        }catch (Exception _){
+            return null;
+        }
     }
 }

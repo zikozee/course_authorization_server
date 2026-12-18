@@ -20,6 +20,10 @@ public class ErrorCodeConstants {
     public static final String INVALID_USER_SESSION = "AUTH-008";
     public static final String INVALID_USER_INPUT = "AUTH-009";
 
+    public static final String SAME_PASSW_ERROR = "USER-001";
+    public static final String USER_NOT_FOUND = "USER-002";
+    public static final String CREDENTIALS = "USER-003";
+
 
 
     public static final String SOMETHING_WENT_WRONG = "AUTH-999";
